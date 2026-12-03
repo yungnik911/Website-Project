@@ -1,159 +1,240 @@
-const products = [
+const PRODUCTS = [
   {
-    id: 1,
-    sku: "50032",
-    title: "Stuudiokõrvaklapid Audio-Technica ATH-M50x",
-    category: "kõrvaklapid",
-    aliases: ["headphones", "kõrvaklapid", "stuudiokõrvaklapid"],
-    price: "159.00 €"
+    sku: "SK-104",
+    title: "Juhtmevabad kõrvaklapid Nord",
+    price: 79,
+    words: ["kõrvaklapid", "klapid", "headphones", "earphones", "audio", "heli"]
   },
   {
-    id: 2,
-    sku: "50045",
-    title: "Juhtmevabad kõrvaklapid Sony WH-CH720N",
-    category: "kõrvaklapid",
-    aliases: ["headphones", "kõrvaklapid", "wireless"],
-    price: "99.00 €"
+    sku: "SK-209",
+    title: "Mehaaniline klaviatuur Compact 65",
+    price: 99,
+    words: ["klaviatuur", "klava", "keyboard", "keys", "mehaaniline"]
   },
   {
-    id: 3,
-    sku: "60011",
-    title: "Mehaaniline klaviatuur Keychron K2",
-    category: "klaviatuur",
-    aliases: ["keyboard", "klaviatuur", "mechanical"],
-    price: "115.00 €"
+    sku: "SK-312",
+    title: "Ergonoomiline hiir Glide",
+    price: 45,
+    words: ["hiir", "mouse", "pointer", "juhtmevaba"]
   },
   {
-    id: 4,
-    sku: "60018",
-    title: "Juhtmevaba klaviatuur Logitech MX Keys Mini",
-    category: "klaviatuur",
-    aliases: ["keyboard", "klaviatuur", "wireless"],
-    price: "109.00 €"
+    sku: "SK-408",
+    title: "USB-C dokkjaam 7-in-1",
+    price: 64,
+    words: ["dokk", "hub", "adapter", "usbc", "usb-c", "kaabel"]
   },
   {
-    id: 5,
-    sku: "70004",
-    title: "GAYA Oversized Hoodie Charcoal",
-    category: "rõivad",
-    aliases: ["hoodie", "pusa", "gaya"],
-    price: "69.00 €"
-  },
-  {
-    id: 6,
-    sku: "70009",
-    title: "GAYA Heavyweight Rugby Shirt Navy",
-    category: "rõivad",
-    aliases: ["shirt", "särk", "gaya"],
-    price: "79.00 €"
+    sku: "SK-515",
+    title: "Lauavalgusti Warm Desk",
+    price: 54,
+    words: ["lamp", "valgusti", "light", "valgus", "laud"]
   }
 ];
 
-const categorySynonyms = {
-  "kõrvaklapid": "kõrvaklapid",
-  "headphones": "kõrvaklapid",
-  "klaviatuur": "klaviatuur",
-  "keyboard": "klaviatuur"
+const SYNONYMS = {
+  headphones: "kõrvaklapid",
+  earphones: "kõrvaklapid",
+  klapid: "kõrvaklapid",
+  keyboard: "klaviatuur",
+  klava: "klaviatuur",
+  mouse: "hiir",
+  hub: "dokk",
+  lamp: "valgusti"
 };
 
-const typoSuggestions = {
-  "kõrvaklappid": "kõrvaklapid",
-  "korvaklapid": "kõrvaklapid",
-  "korvaklappid": "kõrvaklapid",
-  "klaviatuuri": "klaviatuur",
-  "keybord": "keyboard",
-  "headphons": "headphones"
-};
-
-const searchInput = document.getElementById("searchInput");
+const input = document.getElementById("searchInput");
 const clearBtn = document.getElementById("clearBtn");
-const suggestionBox = document.getElementById("suggestionBox");
-const metaInfo = document.getElementById("metaInfo");
-const resultsGrid = document.getElementById("resultsGrid");
+const chips = document.getElementById("quickChips");
+const suggestionsEl = document.getElementById("suggestions");
+const statusEl = document.getElementById("status");
+const resultsEl = document.getElementById("results");
 
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+function cleanText(str) {
+  return str.toLowerCase().trim();
 }
 
-function renderResults(items, query) {
-  if (!query) {
-    metaInfo.textContent = `Kuvatakse kõik näidistooted (${items.length})`;
+// Простое расстояние Левенштейна для подсказок при опечатках
+function typoDistance(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost
+      );
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function expandQuery(rawQuery) {
+  const q = cleanText(rawQuery);
+  if (!q) return [];
+  const mapped = SYNONYMS[q];
+  return mapped ? [q, mapped] : [q];
+}
+
+function findProducts(rawQuery) {
+  const q = cleanText(rawQuery);
+  if (!q) return PRODUCTS;
+
+  const terms = expandQuery(q);
+
+  return PRODUCTS.filter((item) => {
+    const skuMatch = cleanText(item.sku).includes(q);
+    const titleMatch = terms.some((t) => cleanText(item.title).includes(t));
+    const wordMatch = terms.some((t) =>
+      item.words.some((w) => cleanText(w).includes(t))
+    );
+    return skuMatch || titleMatch || wordMatch;
+  });
+}
+
+function getDidYouMean(rawQuery) {
+  const q = cleanText(rawQuery);
+  if (q.length < 3) return null;
+
+  const dictionary = [
+    ...new Set([
+      ...Object.keys(SYNONYMS),
+      ...PRODUCTS.flatMap((p) => p.words.map(cleanText))
+    ])
+  ];
+
+  let best = null;
+  let bestScore = Infinity;
+
+  for (const word of dictionary) {
+    if (word.startsWith(q) || q.startsWith(word)) return null;
+    const dist = typoDistance(q, word);
+    const maxAllowed = word.length >= 6 ? 2 : 1;
+    if (dist <= maxAllowed && dist < bestScore) {
+      bestScore = dist;
+      best = word;
+    }
+  }
+
+  return best;
+}
+
+function renderResults(items, rawQuery) {
+  const q = rawQuery.trim();
+  clearBtn.hidden = q.length === 0;
+
+  if (!q) {
+    statusEl.textContent = `Kõik tooted (${items.length})`;
+  } else if (items.length > 0) {
+    const mapped = SYNONYMS[cleanText(q)];
+    statusEl.textContent = mapped
+      ? `Tulemusi päringule „${q}“ (sh „${mapped}“): ${items.length}`
+      : `Tulemusi päringule „${q}“: ${items.length}`;
   } else {
-    metaInfo.textContent = `Leitud tooteid: ${items.length}`;
+    statusEl.textContent = `Päringule „${q}“ vasteid ei leitud`;
   }
 
   if (items.length === 0) {
-    resultsGrid.innerHTML = `
-      <div class="empty-state">
-        <p><strong>Tulemusi ei leitud</strong> päringule „${escapeHtml(query)}“.</p>
-        <p>Proovi teist märksõna (nt <em>kõrvaklapid</em>, <em>headphones</em>, <em>klaviatuur</em>, <em>keyboard</em>) või kontrolli artikli numbrit.</p>
+    resultsEl.innerHTML = `
+      <div class="empty">
+        Midagi ei leitud. Proovi muud märksõna või klõpsa mõnel kiirvalikul.
       </div>
     `;
     return;
   }
 
-  resultsGrid.innerHTML = items
+  resultsEl.innerHTML = items
     .map(
       (item) => `
-      <article class="product-card">
-        <span class="product-sku">Artikkel: ${escapeHtml(item.sku)}</span>
-        <h2 class="product-title">${escapeHtml(item.title)}</h2>
-        <p class="product-category">Kategooria: ${escapeHtml(item.category)}</p>
-        <p class="product-price">${escapeHtml(item.price)}</p>
+      <article class="card">
+        <div>
+          <div class="sku">${item.sku}</div>
+          <h2>${item.title}</h2>
+          <div class="tags">
+            ${item.words.slice(0, 3).map((w) => `<span class="tag">${w}</span>`).join("")}
+          </div>
+        </div>
+        <div class="price">${item.price} €</div>
       </article>
     `
     )
     .join("");
 }
 
-function runSearch(rawValue) {
-  const query = rawValue.trim().toLowerCase();
-  suggestionBox.innerHTML = "";
-
-  if (!query) {
-    renderResults(products, "");
+function renderSuggestions(rawQuery, matches) {
+  const q = cleanText(rawQuery);
+  if (!q) {
+    suggestionsEl.hidden = true;
+    suggestionsEl.innerHTML = "";
     return;
   }
 
-  if (typoSuggestions[query]) {
-    const fixed = typoSuggestions[query];
-    suggestionBox.innerHTML = `Kas mõtlesid: <button type="button" class="suggestion-link" id="applySuggestion">${escapeHtml(fixed)}</button>?`;
-    document.getElementById("applySuggestion").addEventListener("click", () => {
-      searchInput.value = fixed;
-      runSearch(fixed);
+  const items = [];
+  const suggestion = getDidYouMean(q);
+
+  if (suggestion && matches.length === 0) {
+    items.push({
+      label: `Kas mõtlesid: „${suggestion}“?`,
+      hint: "paranda otsing",
+      value: suggestion
     });
   }
 
-  const mappedTerm = categorySynonyms[query] || query;
+  matches.slice(0, 3).forEach((p) => {
+    items.push({
+      label: p.title,
+      hint: `${p.sku} · ${p.price} €`,
+      value: p.sku
+    });
+  });
 
-  const exactSkuMatches = products.filter((p) => p.sku.toLowerCase() === query);
-  if (exactSkuMatches.length > 0) {
-    renderResults(exactSkuMatches, rawValue.trim());
+  if (items.length === 0) {
+    suggestionsEl.hidden = true;
+    suggestionsEl.innerHTML = "";
     return;
   }
 
-  const matches = products.filter((p) => {
-    const inCategory = p.category.toLowerCase().includes(mappedTerm);
-    const inTitle = p.title.toLowerCase().includes(mappedTerm) || p.title.toLowerCase().includes(query);
-    const inAliases = p.aliases.some(
-      (alias) => alias.toLowerCase() === mappedTerm || alias.toLowerCase() === query
-    );
-    return inCategory || inTitle || inAliases;
-  });
-
-  renderResults(matches, rawValue.trim());
+  suggestionsEl.hidden = false;
+  suggestionsEl.innerHTML = items
+    .map(
+      (s) => `
+      <button type="button" class="suggestion-item" data-val="${s.value}">
+        <span>${s.label}</span>
+        <small>${s.hint}</small>
+      </button>
+    `
+    )
+    .join("");
 }
 
-searchInput.addEventListener("input", (e) => runSearch(e.target.value));
+function runSearch(value) {
+  const matches = findProducts(value);
+  renderResults(matches, value);
+  renderSuggestions(value, matches);
+}
+
+input.addEventListener("input", (e) => runSearch(e.target.value));
 
 clearBtn.addEventListener("click", () => {
-  searchInput.value = "";
+  input.value = "";
   runSearch("");
-  searchInput.focus();
+  input.focus();
 });
 
-runSearch("");
+chips.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-q]");
+  if (!btn) return;
+  input.value = btn.dataset.q;
+  runSearch(input.value);
+});
+
+suggestionsEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-val]");
+  if (!btn) return;
+  input.value = btn.dataset.val;
+  runSearch(input.value);
+});
+
+unSearch("");

@@ -1,34 +1,43 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="et">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GAYA Kataloog — Otsingu prototüüp</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GAYA — Otsingu prototüüp</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="search-page">
-    <header class="search-header">
-      <h1>GAYA Kataloog — Otsingu prototüüp</h1>
-      <p class="subtitle">Testpäringud: <code>kõrvaklapid</code>, <code>headphones</code>, <code>klaviatuur</code>, <code>keyboard</code>, <code>kõrvaklappid</code>, <code>50032</code></p>
+  <main class="wrap">
+    <header class="top">
+      <p class="brand">GAYA</p>
+      <h1>Otsing ja kiired soovitused</h1>
+      <p class="lead">Proovi sõnu <em>kõrvaklapid</em>, <em>headphones</em>, <em>klaviatuur</em>, <em>keyboard</em>, mõnd trükiviga või tootekoodi.</p>
     </header>
 
-    <section class="search-controls" aria-label="Tooteotsing">
-      <label for="searchInput" class="visually-hidden">Otsi toodet või artiklit</label>
-      <div class="search-input-row">
+    <section class="search-box" aria-label="Tooteotsing">
+      <div class="input-row">
         <input
           id="searchInput"
           type="search"
-          placeholder="Otsi toodet või artiklit (nt kõrvaklapid, headphones, 50032)..."
+          placeholder="Nt kõrvaklapid, klaviatuur või SK-104..."
           autocomplete="off"
         />
-        <button id="clearBtn" type="button" class="btn-secondary">Puhasta</button>
+        <button id="clearBtn" type="button" hidden>Puhasta</button>
       </div>
-      <div id="suggestionBox" class="suggestion-box" aria-live="polite"></div>
-      <div id="metaInfo" class="meta-info"></div>
+
+      <div class="chips" id="quickChips">
+        <button type="button" data-q="kõrvaklapid">kõrvaklapid</button>
+        <button type="button" data-q="headphones">headphones</button>
+        <button type="button" data-q="klaviatuur">klaviatuur</button>
+        <button type="button" data-q="SK-209">SK-209</button>
+        <button type="button" data-q="klava">klava</button>
+      </div>
+
+      <div id="suggestions" class="suggestions" hidden></div>
     </section>
 
-    <section id="resultsGrid" class="results-grid" aria-live="polite"></section>
+    <div id="status" class="status"></div>
+    <section id="results" class="grid" aria-live="polite"></section>
   </main>
 
   <script src="search.js"></script>
