@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAYA Kataloog — Otsingu prototüüp</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="search-page">
+    <header class="search-header">
+      <h1>GAYA Kataloog — Otsingu prototüüp</h1>
+      <p class="subtitle">Testpäringud: <code>kõrvaklapid</code>, <code>headphones</code>, <code>klaviatuur</code>, <code>keyboard</code>, <code>kõrvaklappid</code>, <code>50032</code></p>
+    </header>
+
+    <section class="search-controls" aria-label="Tooteotsing">
+      <label for="searchInput" class="visually-hidden">Otsi toodet või artiklit</label>
+      <div class="search-input-row">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Otsi toodet või artiklit (nt kõrvaklapid, headphones, 50032)..."
+          autocomplete="off"
+        />
+        <button id="clearBtn" type="button" class="btn-secondary">Puhasta</button>
+      </div>
+      <div id="suggestionBox" class="suggestion-box" aria-live="polite"></div>
+      <div id="metaInfo" class="meta-info"></div>
+    </section>
+
+    <section id="resultsGrid" class="results-grid" aria-live="polite"></section>
+  </main>
+
+  <script src="search.js"></script>
+</body>
+</html>
