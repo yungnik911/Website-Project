@@ -28,18 +28,40 @@ const PRODUCTS = [
     title: "Lauavalgusti Warm Desk",
     price: 54,
     words: ["lamp", "valgusti", "light", "valgus", "laud"]
+  },
+  {
+    sku: "50032",
+    title: "Testtoode 50032 — Studio Hub",
+    price: 49,
+    words: ["50032", "test", "тест", "hub", "хаб", "tarvik"]
   }
 ];
 
 const SYNONYMS = {
-  headphones: "kõrvaklapid",
+ headphones: "kõrvaklapid",
   earphones: "kõrvaklapid",
   klapid: "kõrvaklapid",
+  "наушники": "kõrvaklapid",
+  "уши": "kõrvaklapid",
+
   keyboard: "klaviatuur",
   klava: "klaviatuur",
+  "клавиатура": "klaviatuur",
+  "клава": "klaviatuur",
+
   mouse: "hiir",
+  "мышь": "hiir",
+  "мышка": "hiir",
+
   hub: "dokk",
-  lamp: "valgusti"
+  "хаб": "dokk",
+  "переходник": "dokk",
+
+  lamp: "valgusti",
+  "лампа": "valgusti",
+  "светильник": "valgusti",
+  "тест": "50032",
+  test: "50032"
 };
 
 const input = document.getElementById("searchInput");
@@ -108,11 +130,11 @@ function getDidYouMean(rawQuery) {
   let best = null;
   let bestScore = Infinity;
 
-  for (const word of dictionary) {
-    if (word.startsWith(q) || q.startsWith(word)) return null;
+ for (const word of candidates) {
+    if (word === q || word.startsWith(q)) continue;
     const dist = typoDistance(q, word);
-    const maxAllowed = word.length >= 6 ? 2 : 1;
-    if (dist <= maxAllowed && dist < bestScore) {
+    const maxAllowed = word.length >= 8 ? 2 : 1;
+    if (dist > 0 && dist <= maxAllowed && dist < bestScore) {
       bestScore = dist;
       best = word;
     }
@@ -237,4 +259,4 @@ suggestionsEl.addEventListener("click", (e) => {
   runSearch(input.value);
 });
 
-unSearch("");
+runSearch("");
