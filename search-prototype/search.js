@@ -107,11 +107,14 @@ function findProducts(rawQuery) {
   const terms = expandQuery(q);
 
   return PRODUCTS.filter((item) => {
-    const skuMatch = cleanText(item.sku).includes(q);
-    const titleMatch = terms.some((t) => cleanText(item.title).includes(t));
-    const wordMatch = terms.some((t) =>
-      item.words.some((w) => cleanText(w).includes(t))
-    );
+   const skuMatch = cleanText(item.sku).startsWith(q);
+   const titleWords = cleanText(item.title).split(/\s+/);
+   const titleMatch = terms.some((t) =>
+  titleWords.some((tw) => tw.startsWith(t))
+);
+   const wordMatch = terms.some((t) =>
+  item.words.some((w) => cleanText(w).startsWith(t))
+);
     return skuMatch || titleMatch || wordMatch;
   });
 }
@@ -120,7 +123,7 @@ function getDidYouMean(rawQuery) {
   const q = cleanText(rawQuery);
   if (q.length < 3) return null;
 
-  const dictionary = [
+  const candidates = [
     ...new Set([
       ...Object.keys(SYNONYMS),
       ...PRODUCTS.flatMap((p) => p.words.map(cleanText))
@@ -211,10 +214,9 @@ function renderSuggestions(rawQuery, matches) {
       value: p.sku
     });
   });
-
+    suggestionsEl.innerHTML = "";
   if (items.length === 0) {
     suggestionsEl.hidden = true;
-    suggestionsEl.innerHTML = "";
     return;
   }
 
